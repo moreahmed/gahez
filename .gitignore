@@ -1,0 +1,11 @@
+__pycache__
+__/
+
+*.pyc
+*.pyo
+*.pyd
+*.pdb
+*.egg
+
+env
+.env
