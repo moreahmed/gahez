@@ -1,25 +1,27 @@
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
-from dynamic_embeddings import DynamicEmbedding
+
 
 class StayDurationModel(nn.Module):
 
     items2idx = {}
-    y_mean = 0.0
-    y_std = 1.0
+    customer2idx = {}
+    branch2idx = {}
+    y_mean = 0
+    y_std = 1
 
-    def __init__(self, embed_dim=16):
+    def __init__(self, n_customers, n_branches, n_items, embed_dim=16):
         super().__init__()
 
         # Embeddings
-        self.customer_embed = DynamicEmbedding(embed_dim, initial_ids=list(range(1000))) 
-        self.branch_embed = DynamicEmbedding(embed_dim, initial_ids=list(range(100)))
+        self.customer_embed = nn.Embedding(n_customers, embed_dim)
+        self.branch_embed = nn.Embedding(n_branches, embed_dim)
         self.weekday_embed = nn.Embedding(7, embed_dim)
         self.month_embed = nn.Embedding(31, embed_dim)
         self.time_embed = nn.Embedding(24, embed_dim)
 
-        self.item_embed = DynamicEmbedding(embed_dim, initial_ids=list(range(300)))
+        self.item_embed = nn.Embedding(n_items, embed_dim)
 
         input_dim = embed_dim * 6 + 1
 
@@ -29,8 +31,8 @@ class StayDurationModel(nn.Module):
 
     def forward(self, x):
 
-        customer_idx = x[:,0].long().tolist()
-        branch_idx = x[:,1].long().tolist()
+        customer_idx = x[:,0].long()
+        branch_idx = x[:,1].long()
         day_idx = x[:,2].long()
         month_idx = x[:,3].long()
         time_idx = x[:,4].long()
@@ -45,7 +47,7 @@ class StayDurationModel(nn.Module):
         month_emb = self.month_embed(month_idx)
         time_emb = self.time_embed(time_idx)
 
-        weighted_item_emb = torch.matmul(item_qyts, self.item_embed.embedding.weight)
+        weighted_item_emb = torch.matmul(item_qyts, self.item_embed.weight)
 
         branch_item_emb = torch.cat([branch_emb, weighted_item_emb], dim=1)
 
@@ -67,28 +69,22 @@ class StayDurationModel(nn.Module):
     def get_state(self):
         return {
             "model_state": self.state_dict(),
-            "customer_embed": self.customer_embed.get_state(),
-            "branch_embed": self.branch_embed.get_state(),
-            "item_embed": self.item_embed.get_state(),
             "item2idx": self.items2idx,
+            "customer2idx": self.customer2idx,
+            "branch2idx": self.branch2idx,
             "y_mean": self.y_mean,
-            "y_std": self.y_std
+            "y_std": self.y_std,
+            "metadata": {
+                "n_customers": self.customer_embed.num_embeddings,
+                "n_branches": self.branch_embed.num_embeddings,
+                "n_items": self.item_embed.num_embeddings
+            }
         }
     
     def load_state(self, state):
-
-        customer_embed_dim = state["customer_embed"]["embed_dim"]
-        branch_embed_dim = state["branch_embed"]["embed_dim"]
-        item_embed_dim = state["item_embed"]["embed_dim"]
-        
-        self.customer_embed = DynamicEmbedding(customer_embed_dim, initial_ids=state["customer_embed"]["idx2id"])
-        self.branch_embed = DynamicEmbedding(branch_embed_dim, initial_ids=state["branch_embed"]["idx2id"])
-        self.item_embed = DynamicEmbedding(item_embed_dim, initial_ids=state["item_embed"]["idx2id"])
-
         self.load_state_dict(state["model_state"])
-        self.customer_embed.load_state(state["customer_embed"])
-        self.branch_embed.load_state(state["branch_embed"])
-        self.item_embed.load_state(state["item_embed"])
         self.items2idx = state["item2idx"]
         self.y_mean = state["y_mean"]
         self.y_std = state["y_std"]
+        self.customer2idx = state["customer2idx"]
+        self.branch2idx = state["branch2idx"]

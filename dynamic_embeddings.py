@@ -17,7 +17,6 @@ class DynamicEmbedding(nn.Module):
         return self.embedding.weight
 
     def forward(self, ids):
-        # ids: list or tensor of IDs (int or str)
         indices = []
         new_ids = []
 
@@ -38,21 +37,22 @@ class DynamicEmbedding(nn.Module):
         current_num = self.embedding.num_embeddings
         new_num = current_num + len(new_ids)
 
-        new_embedding = nn.Embedding(new_num, self.embed_dim)
+        new_embedding = nn.Embedding(new_num, self.embed_dim).to(self.embedding.weight.device)
+        
         if current_num > 0:
             new_embedding.weight.data[:current_num] = self.embedding.weight.data
 
         nn.init.normal_(new_embedding.weight.data[current_num:])
 
-        self.embedding = new_embedding.to(self.embedding.weight.device)
+        self.embedding = new_embedding
 
-        for id_ in new_ids:
+        for i, id_ in enumerate(new_ids):
             self.idx2id.append(id_)
-            self.id2idx[id_] = len(self.idx2id) - 1
+            self.id2idx[id_] = current_num + i
+
 
 
     def get_state(self):
-        # Return dict of embeddings + mapping for saving
         return {
             'weight': self.embedding.weight.data.cpu(),
             'id2idx': self.id2idx,
@@ -61,7 +61,6 @@ class DynamicEmbedding(nn.Module):
         }
 
     def load_state(self, state):
-        # Load weights + mappings
         weight = state['weight']
         self.embedding = nn.Embedding(weight.size(0), weight.size(1))
         self.embedding.weight.data.copy_(weight)
