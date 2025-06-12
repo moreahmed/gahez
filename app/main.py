@@ -1,7 +1,7 @@
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 from typing import List
-from StayDurationModel import StayDurationModel
+from app.StayDurationModel import StayDurationModel
 import torch
 import threading
 import os
