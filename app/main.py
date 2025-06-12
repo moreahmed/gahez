@@ -27,7 +27,7 @@ app = FastAPI()
 
 device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
-state = torch.load("model.pth", map_location=device, weights_only=False) if os.path.exists("model.pth") else None
+state = torch.load("app/model.pth", map_location=device, weights_only=False) if os.path.exists("app/model.pth") else None
 
 model = None
 
@@ -49,9 +49,6 @@ else:
     model = StayDurationModel(0, 0, 0).to(device)
 
 train_lock = threading.Lock()
-
-MODEL_PATH = "model.pth"
-
 
 def prepare_batch(samples: List[DataSample]):
     customer_ids = []
