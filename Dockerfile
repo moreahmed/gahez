@@ -1,9 +1,16 @@
-FROM python:3.10
+FROM python:3.11.8
 
+# Set working directorys
 WORKDIR /app
-COPY requirements.txt .
-RUN pip install --no-cache-dir torch==2.7.1
+
+# Copy everything from the current directory to /app in the container
+COPY . /app
+
+# Install dependencies
 RUN pip install --no-cache-dir -r requirements.txt
-COPY . .
+
+# Expose port for Hugging Face Spaces
 EXPOSE 8000
-CMD ["uvicorn", "main:app", "--host", "0.0.0", "--port", "8000"]
+
+# Start the server
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
