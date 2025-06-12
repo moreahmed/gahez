@@ -3,7 +3,7 @@ title: OrdrMateAI
 emoji: 🍽️
 colorFrom: pink
 colorTo: purple
-sdk: static
+sdk: docker
 sdk_version: "4.24.0"
 app_file: app/main.py
 pinned: false
