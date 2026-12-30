@@ -1,0 +1,122 @@
+import { Outlet, Link, useLocation } from 'react-router-dom';
+import useAuth from '../auth/useAuth.hook';
+import { Icon } from '@iconify/react';
+import styles from './DashboardLayout.module.css';
+import logo from '@/assets/OrdrMate.png';
+import { RestaurantHeader } from './components/RestaurantHeader';
+import { useEffect, useState } from 'react';
+import { websocketService } from './services/websocketService';
+import { AttendanceTokenProvider } from '../branch/contexts/attemdanceToken.context';
+import { VirtualCartProvider } from '../manual-order/VirtualCart';
+import OnlineEvent from '../offline-support/OnlineEvent';
+
+export function BranchManagerLayout() {
+
+  const [loading, setLoading] = useState(true);
+
+  const { logout, branchId, token } = useAuth();
+  const location = useLocation();
+  const [isOnline, setIsOnline] = useState(false);
+
+  useEffect(() => {
+    const online = OnlineEvent.getInstance();
+
+    online.ready.then(() => {
+      setLoading(false);
+      console.log("Initial online status:", online.isOnline);
+    });
+
+    online.subscribe((onlineStatus: boolean) => {
+      setIsOnline(onlineStatus);
+    });
+
+  }, []);
+
+  useEffect(() => {
+    if (branchId && token) {
+      websocketService.connect(branchId, token);
+    }
+
+    return () => {
+      websocketService.disconnect();
+    };
+  }, [branchId, token]);
+
+  const navItems = [
+    { path: '/', label: 'Home', icon: 'iconamoon:home-duotone' },
+    { path: '/orders', label: 'Orders', icon: 'lets-icons:order-duotone' },
+    { path: '/menu', label: 'Menu', icon: 'ic:twotone-menu-book' },
+    { path: '/tables', label: 'Tables', icon: 'mdi:table' },
+    { path: '/kitchen-power', label: 'Kitchen Power', icon: 'mdi:power-socket' },
+    { path: '/settings', label: 'Settings', icon: 'mdi:cog' },
+    { path: '/attendance', label: 'Attendance Code', icon: 'mdi:barcode' },
+    { path: '/analytics', label: 'Analytics', icon: 'mdi:chart-bar' },
+  ];
+
+  if (loading) {
+    return (
+      <div className='w-screen h-screen bg-accent flex items-center justify-center'>Loading...</div>
+    );
+  } else {
+    return (
+
+    <AttendanceTokenProvider>
+
+      <div className={styles.dashboardContainer}>
+        <nav className={styles.sidebar}>
+          <div className={styles.logo}>
+            <img src={logo} width={40} alt="OrdrMate Logo" />
+          </div>
+          
+          <ul className={styles.navList}>
+            {navItems.map((item) => (
+              <li key={item.path}>
+                <Link
+                  to={item.path}
+                  className={`${styles.navItem} ${
+                    location.pathname === item.path ? styles.active : ''
+                  }`}
+                >
+                  <Icon icon={item.icon} className={styles.icon} />
+                  {item.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+
+          <button onClick={logout} className={styles.logoutButton}>
+            <Icon icon="solar:logout-3-bold-duotone" className={styles.icon} />
+            Logout
+          </button>
+
+          {/* Offline Status */}
+          <div className='text-white '>
+            {!isOnline ? (
+              <div className="bg-[#e53e3e] w-full flex items-center justify-center p-2 rounded-2xl">
+                <Icon icon="mdi:wifi-off" className={styles.offlineIcon} />
+              </div>
+            )
+              : <div className='bg-[#48bb78] w-full flex items-center justify-center p-2 rounded-2xl'>
+                <Icon icon="mdi:wifi" className={styles.onlineIcon} />
+              </div>
+          }
+          </div>
+        </nav>
+
+        <VirtualCartProvider>
+
+          <div className={styles.contentWrapper}>
+            <RestaurantHeader />
+            <main className={styles.mainContent}>
+              <Outlet />
+            </main>
+          </div>
+
+        </VirtualCartProvider>
+
+      </div>
+      
+    </AttendanceTokenProvider>
+    )
+  }
+} 
